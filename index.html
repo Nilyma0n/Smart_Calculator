@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Calculator</title>
+
+<link rel="manifest" href="manifest.json">
+
+<script src="https://cdn.jsdelivr.net/npm/mathjs@11.11.0/lib/browser/math.js"></script>
+
+<style>
+:root {
+  --bg: #0f172a;
+  --panel: #1e293b;
+  --text: #e2e8f0;
+  --accent: #38bdf8;
+}
+
+body {
+  margin: 0;
+  font-family: Arial;
+  background: var(--bg);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+
+.calculator {
+  background: var(--panel);
+  padding: 20px;
+  border-radius: 20px;
+  width: 100%;
+  max-width: 360px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+}
+
+#display {
+  width: 100%;
+  height: 50px;
+  font-size: 20px;
+  border: none;
+  border-radius: 10px;
+  padding: 10px;
+  text-align: right;
+  margin-bottom: 5px;
+}
+
+#liveResult {
+  text-align: right;
+  font-size: 16px;
+  color: var(--accent);
+  margin-bottom: 10px;
+  min-height: 20px;
+}
+
+.controls {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.buttons {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+button {
+  padding: 15px;
+  font-size: 16px;
+  border: none;
+  border-radius: 12px;
+  background: #334155;
+  color: white;
+  cursor: pointer;
+}
+
+button:hover { background: var(--accent); }
+.equal { background: #22c55e; }
+.clear { background: #ef4444; }
+.toggle { background: #6366f1; }
+</style>
+</head>
+<body>
+
+<div class="calculator">
+  <input type="text" id="display" oninput="liveCalculate()">
+  <div id="liveResult"></div>
+
+  <div class="controls">
+    <button class="toggle" onclick="toggleMode()">DEG</button>
+  </div>
+
+  <div class="buttons">
+    <button onclick="append('7')">7</button>
+    <button onclick="append('8')">8</button>
+    <button onclick="append('9')">9</button>
+    <button onclick="append('/')">/</button>
+
+    <button onclick="append('4')">4</button>
+    <button onclick="append('5')">5</button>
+    <button onclick="append('6')">6</button>
+    <button onclick="append('*')">*</button>
+
+    <button onclick="append('1')">1</button>
+    <button onclick="append('2')">2</button>
+    <button onclick="append('3')">3</button>
+    <button onclick="append('-')">-</button>
+
+    <!-- UPDATED ROW -->
+    <button onclick="append('0')">0</button>
+    <button onclick="append('00')">00</button>
+    <button onclick="append('.')">.</button>
+    <button onclick="append('+')">+</button>
+
+    <button class="equal" onclick="calculate()">=</button>
+    <button class="clear" onclick="clearDisplay()">C</button>
+
+    <button onclick="append('(')">(</button>
+    <button onclick="append(')')">)</button>
+
+    <button onclick="append('sin(')">sin</button>
+    <button onclick="append('cos(')">cos</button>
+    <button onclick="append('tan(')">tan</button>
+    <button onclick="append('log(')">log</button>
+
+    <button onclick="append('sqrt(')">√</button>
+  </div>
+</div>
+
+<script>
+let display = document.getElementById("display");
+let liveBox = document.getElementById("liveResult");
+let isDegree = true;
+
+function append(val) {
+  display.value += val;
+  liveCalculate();
+}
+
+function clearDisplay() {
+  display.value = "";
+  liveBox.innerText = "";
+}
+
+function toggleMode() {
+  isDegree = !isDegree;
+  document.querySelector('.toggle').innerText = isDegree ? 'DEG' : 'RAD';
+}
+
+function format(expr) {
+  expr = expr.replace(/sqrt\(/g, 'Math.sqrt(');
+  expr = expr.replace(/log\(/g, 'Math.log10(');
+
+  if (isDegree) {
+    expr = expr.replace(/sin\((.*?)\)/g, (_, x) => `Math.sin((${x})*Math.PI/180)`);
+    expr = expr.replace(/cos\((.*?)\)/g, (_, x) => `Math.cos((${x})*Math.PI/180)`);
+    expr = expr.replace(/tan\((.*?)\)/g, (_, x) => `Math.tan((${x})*Math.PI/180)`);
+  } else {
+    expr = expr.replace(/sin\((.*?)\)/g, 'Math.sin($1)');
+    expr = expr.replace(/cos\((.*?)\)/g, 'Math.cos($1)');
+    expr = expr.replace(/tan\((.*?)\)/g, 'Math.tan($1)');
+  }
+
+  return expr;
+}
+
+function liveCalculate() {
+  try {
+    let expr = display.value;
+    if (!expr) { liveBox.innerText = ""; return; }
+
+    let formatted = format(expr);
+    let result = Function("return " + formatted)();
+
+    if (typeof result === 'number') {
+      result = parseFloat(result.toFixed(10));
+    }
+
+    liveBox.innerText = "= " + result;
+  } catch {
+    liveBox.innerText = "";
+  }
+}
+
+function calculate() {
+  try {
+    let formatted = format(display.value);
+    let result = Function("return " + formatted)();
+    display.value = parseFloat(result.toFixed(10));
+    liveBox.innerText = "";
+  } catch {
+    display.value = "Error";
+  }
+}
+</script>
+
+</body>
+</html>
